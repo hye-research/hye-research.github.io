@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id),copy={zh:{title:'自监督形态 · 射电源、猫与人脸',intro:'射电源、猫与人脸表情聚类实验。请输入访问密码。',label:'访问密码',unlock:'解锁',note:'解锁后可切换三个实验；人脸仅提供汇总结果，完整图库请联系导师。审核进度仅保存在当前浏览器。',loading:'正在下载并解密图库，请稍候…',wrong:'密码不正确，或加密文件损坏。请重试。',network:'无法下载图库，请检查网络后重试。',unsupported:'此浏览器不支持所需的安全解密功能，请使用较新版浏览器。'},en:{title:'Self-learning morphology: radio, cats & faces',intro:'Radio-source, cat-photo and facial-expression clustering. Enter the access password.',label:'Access password',unlock:'Unlock',note:'Switch between three experiments after unlocking. For the full face gallery, contact the supervisor. Review progress stays in this browser.',loading:'Downloading and decrypting the gallery…',wrong:'Incorrect password or damaged encrypted file. Please try again.',network:'Could not download the gallery. Check your connection and retry.',unsupported:'This browser does not support the required secure decryption. Please use a recent browser.'}};
+const $=id=>document.getElementById(id),copy={zh:{title:'自监督形态 · 射电源、猫、人脸与穿搭',intro:'射电源、猫、人脸表情与穿搭聚类实验。请输入访问密码。',label:'访问密码',unlock:'解锁',note:'解锁后可切换四个实验；人脸仅提供汇总结果，完整图库请联系导师。审核进度仅保存在当前浏览器。',loading:'正在下载并解密图库，请稍候…',wrong:'密码不正确，或加密文件损坏。请重试。',network:'无法下载图库，请检查网络后重试。',unsupported:'此浏览器不支持所需的安全解密功能，请使用较新版浏览器。'},en:{title:'Self-learning morphology: radio, cats, faces & lookbooks',intro:'Radio-source, cat-photo, facial-expression and lookbook clustering. Enter the access password.',label:'Access password',unlock:'Unlock',note:'Switch between four experiments after unlocking. For the full face gallery, contact the supervisor. Review progress stays in this browser.',loading:'Downloading and decrypting the gallery…',wrong:'Incorrect password or damaged encrypted file. Please try again.',network:'Could not download the gallery. Check your connection and retry.',unsupported:'This browser does not support the required secure decryption. Please use a recent browser.'}};
 let lang='zh',files=null,assets={},activeURL=null,opening=false,sessionKey=null,sessionSalt=null,navigating=false;
 function language(value){lang=value;const c=copy[lang];document.documentElement.lang=lang==='zh'?'zh-CN':'en';for(const id of ['title','intro','note'])$(id).textContent=c[id];$('password-label').textContent=c.label;$('unlock').textContent=c.unlock;document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('active',b.dataset.lang===lang));$('status').textContent=''}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>language(b.dataset.lang));language(navigator.language.startsWith('zh')?'zh':'en');
@@ -8,10 +8,10 @@ async function openPage(target){
  if(navigating)return;
  if($('app').contentWindow?.__MORPH_CAN_LEAVE__&&!$('app').contentWindow.__MORPH_CAN_LEAVE__())return;
  const [name,query='']=target.split('?');
- if(name!=='faces/index.html'&&!/^(?:index|gallery)(?:\.en)?\.html$/.test(name)&&!/^cats-(?:pretrained|cropped|padded)\/index\.html$/.test(name))return;
- navigating=true;$('nav-radio').disabled=true;$('nav-cats').disabled=true;$('nav-faces').disabled=true;
+ if(!/^lookbook\/(?:index|products)\.html$/.test(name)&&name!=='faces/index.html'&&!/^(?:index|gallery)(?:\.en)?\.html$/.test(name)&&!/^cats-(?:pretrained|cropped|padded)\/index\.html$/.test(name))return;
+ navigating=true;$('nav-radio').disabled=true;$('nav-cats').disabled=true;$('nav-faces').disabled=true;$('nav-lookbook').disabled=true;
  try{
- if(!files?.[name]&&(name.startsWith('cats-')||name==='faces/index.html')){
+ if(!files?.[name]&&(name.startsWith('cats-')||name==='faces/index.html'||name.startsWith('lookbook/'))){
   $('workspace-status').textContent=lang==='zh'?'正在下载并解密实验…':'Downloading and decrypting experiment…';
   const response=await fetch(name.split('/')[0]+'.bin');if(!response.ok)throw Error('download');
   const buffer=new Uint8Array(await response.arrayBuffer());if(!buffer.slice(0,16).every((v,i)=>v===sessionSalt[i]))throw Error('Archive version mismatch; reload');
@@ -20,9 +20,9 @@ async function openPage(target){
   if(payload.version!==1)throw Error('version');Object.assign(files,payload.files);registerAssets(payload.files);
  }
  if(!files?.[name])throw Error('Missing page');
- const cat=name.startsWith('cats-'),face=name==='faces/index.html';$('nav-radio').classList.toggle('active',!cat&&!face);$('nav-cats').classList.toggle('active',cat);$('nav-faces').classList.toggle('active',face);
+ const cat=name.startsWith('cats-'),face=name==='faces/index.html',lookbook=name.startsWith('lookbook/');$('nav-radio').classList.toggle('active',!cat&&!face&&!lookbook);$('nav-cats').classList.toggle('active',cat);$('nav-faces').classList.toggle('active',face);$('nav-lookbook').classList.toggle('active',lookbook);
  const prefix=cat?name.split('/')[0]+'/':'';
- let html=new TextDecoder().decode(bytes(files[name].data));if(face)html=html.replace("let lang='zh'",'let lang='+JSON.stringify(lang));
+ let html=new TextDecoder().decode(bytes(files[name].data));if(face||lookbook)html=html.replace("let lang='zh'",'let lang='+JSON.stringify(lang));
  html=html.replace("const imageName=id=>'cluster_'+String(id).padStart(3,'0')+'.png';","const imageName=id=>window.__MORPH_ASSETS__['cluster_'+String(id).padStart(3,'0')+'.png'];");
  html=html.replace("const src=id=>'members/source_'+String(id).padStart(5,'0')+'.png';","const src=id=>window.__MORPH_ASSETS__['members/source_'+String(id).padStart(5,'0')+'.png'];");
  if(cat){
@@ -33,10 +33,10 @@ async function openPage(target){
  html=html.replace('<body>','<body>'+catNav);
  }
  html=html.replaceAll('new URLSearchParams(location.search)','new URLSearchParams(window.__MORPH_QUERY__)');
- const bridge=`<script>window.__MORPH_PAGE__=${JSON.stringify(name)};window.__MORPH_CAN_LEAVE__=()=>typeof dirty==='undefined'||!dirty||confirm(document.documentElement.lang==='en'?'Discard unsaved edits?':'放弃未保存的修改？');window.__MORPH_ASSETS__=${JSON.stringify(assets)};window.__MORPH_QUERY__=${JSON.stringify('?'+query).replaceAll('<','\\u003c')};document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const href=a.getAttribute('href');if(/^(?:(index|gallery)(\\.en)?\\.html(\\?|$)|cats-(pretrained|cropped|padded)\\/index\\.html$)/.test(href)){e.preventDefault();parent.postMessage({type:'morphology-navigate',target:href},location.origin)}});<\/script>`;
+ const bridge=`<script>window.__MORPH_PAGE__=${JSON.stringify(name)};window.__MORPH_CAN_LEAVE__=()=>typeof dirty==='undefined'||!dirty||confirm(document.documentElement.lang==='en'?'Discard unsaved edits?':'放弃未保存的修改？');window.__MORPH_ASSETS__=${JSON.stringify(assets)};window.__MORPH_QUERY__=${JSON.stringify('?'+query).replaceAll('<','\\u003c')};document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const href=a.getAttribute('href');if(/^(?:(index|gallery)(\\.en)?\\.html(\\?|$)|cats-(pretrained|cropped|padded)\\/index\\.html$|lookbook\\/(index|products)\\.html$)/.test(href)){e.preventDefault();parent.postMessage({type:'morphology-navigate',target:href},location.origin)}});<\/script>`;
  html=html.replace('<body>','<body>'+bridge);
  const previous=activeURL;activeURL=URL.createObjectURL(new Blob([html],{type:'text/html'}));$('app').src=activeURL;if(previous)setTimeout(()=>URL.revokeObjectURL(previous),1000);$('workspace-status').textContent='';
- }catch(error){$('workspace-status').textContent=lang==='zh'?'图库加载失败，请重试或刷新页面。':'Gallery could not load. Retry or reload.'}finally{navigating=false;$('nav-radio').disabled=false;$('nav-cats').disabled=false;$('nav-faces').disabled=false}
+ }catch(error){$('workspace-status').textContent=lang==='zh'?'图库加载失败，请重试或刷新页面。':'Gallery could not load. Retry or reload.'}finally{navigating=false;$('nav-radio').disabled=false;$('nav-cats').disabled=false;$('nav-faces').disabled=false;$('nav-lookbook').disabled=false}
 }
 window.addEventListener('message',e=>{if(e.source===$('app').contentWindow&&e.data?.type==='morphology-navigate'&&typeof e.data.target==='string')openPage(e.data.target)});
 $('unlock-form').onsubmit=async e=>{e.preventDefault();if(opening)return;if(!crypto.subtle||!globalThis.DecompressionStream){$('status').textContent=copy[lang].unsupported;return}opening=true;$('unlock').disabled=true;document.querySelectorAll('[data-lang]').forEach(b=>b.disabled=true);$('status').textContent=copy[lang].loading;let stage='network';
@@ -49,3 +49,5 @@ $('nav-radio').onclick=()=>openPage(lang==='en'?'gallery.en.html':'gallery.html'
 $('nav-cats').onclick=()=>openPage('cats-pretrained/index.html');
 
 $('nav-faces').onclick=()=>openPage('faces/index.html');
+
+$('nav-lookbook').onclick=()=>openPage('lookbook/index.html');
