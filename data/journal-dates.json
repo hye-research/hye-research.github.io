@@ -1,11 +1,29 @@
 {
-  "generatedAt": "2026-12-18T13:58:25.348215+00:00",
+  "generatedAt": "2026-12-21T16:55:53.946970+00:00",
   "source": "arXiv API",
   "dates": [
     {
+      "id": "2026-12-21",
+      "label": "Monday, 21 December 2026",
+      "eyebrow": "Latest date",
+      "total": 69,
+      "status": "published",
+      "description": "Automatically imported from arXiv and preserved in the daily archive.",
+      "topics": {
+        "Cosmology": 19,
+        "Galaxies": 18,
+        "Stars": 16,
+        "High Energy": 15,
+        "Methods": 15,
+        "Exoplanets": 7,
+        "Radio": 5
+      },
+      "dataUrl": "data/dates/2026-12-21.json"
+    },
+    {
       "id": "2026-12-18",
       "label": "Friday, 18 December 2026",
-      "eyebrow": "Latest date",
+      "eyebrow": "Past date",
       "total": 80,
       "status": "published",
       "description": "Automatically imported from arXiv and preserved in the daily archive.",
